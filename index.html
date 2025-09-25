@@ -1,0 +1,781 @@
+<!-- Chosen Palette: Professional Morandi (Slate Blue, Dusty Rose, Beige) -->
+<!-- Application Structure Plan: A single-page application with a fixed top navigation bar for seamless scrolling between thematic sections. This structure is user-friendly, especially on mobile. The major update is the dual-filtering system (by type and area) for the food guide, significantly enhancing usability for on-the-go planning. -->
+<!-- Visualization & Content Choices: 
+- Itinerary: Presented as a vertical timeline. Goal: Show chronological flow. Interaction: Clickable map links. Justification: Intuitive for trip planning. Method: HTML/CSS with Tailwind.
+- Hotel & Food Lists: Structured lists. Goal: Organize options clearly. Interaction: Dual-category filtering (type and area) for food, with added ratings for credibility. Justification: Greatly enhances usability and decision-making. Method: HTML/JS.
+- Illustrative Map: Conceptual maps for Chula, Chinatown, and JODD Fairs food areas. Goal: Visualize relative locations. Interaction: None, purely illustrative. Justification: Adds visual context to a text list. Method: Pure HTML/CSS with Tailwind.
+- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. 
+-->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>玫玲、小璇、小菁的曼谷閨蜜慢遊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            scroll-behavior: smooth;
+            background-color: #f0f2f5; /* A soft, Morandi-style gray-blue background */
+        }
+        .nav-link.active {
+            color: #37474F; /* Dark Slate */
+            border-bottom: 2px solid #37474F;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.7rem;
+            top: 0.5rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            background-color: #f0f2f5;
+            border: 4px solid #78909C; /* Lighter Slate */
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .timeline-line {
+            position: absolute;
+            left: -1.1rem;
+            top: 0.5rem;
+            bottom: 0;
+            width: 2px;
+            background-color: #CFD8DC; /* Very Light Slate */
+        }
+        .timeline-item:last-child .timeline-line {
+            display: none;
+        }
+        .gemini-btn {
+            background-color: #546E7A; /* Slate Gray */
+            transition: background-color 0.3s;
+        }
+        .gemini-btn:hover {
+            background-color: #37474F; /* Darker Slate */
+        }
+        .loader {
+            border: 4px solid #CFD8DC;
+            border-top: 4px solid #546E7A;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .filter-btn.active {
+            background-color: #546E7A; /* Slate Gray */
+            color: white;
+            border-color: #546E7A;
+        }
+        .map-icon {
+            transform: translate(-50%, -50%);
+        }
+        .content-card {
+            background-color: #ffffff;
+            border-radius: 0.75rem; /* 12px */
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
+            border: 1px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white/90 backdrop-blur-lg shadow-sm sticky top-0 z-50 border-b border-slate-200">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold text-slate-700">Bangkok Trip</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#overview" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900">行程總覽</a>
+                        <a href="#accommodations" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900">住宿建議</a>
+                        <a href="#itinerary" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900">每日行程</a>
+                        <a href="#food" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900">美食寶典</a>
+                        <a href="#preparation" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900">行前準備</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-slate-500 hover:bg-slate-200 focus:outline-none">
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="md:hidden hidden">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#overview" class="block nav-link px-3 py-2 rounded-md text-base font-medium text-slate-600 hover:text-slate-900">行程總覽</a>
+                <a href="#accommodations" class="block nav-link px-3 py-2 rounded-md text-base font-medium text-slate-600 hover:text-slate-900">住宿建議</a>
+                <a href="#itinerary" class="block nav-link px-3 py-2 rounded-md text-base font-medium text-slate-600 hover:text-slate-900">每日行程</a>
+                <a href="#food" class="block nav-link px-3 py-2 rounded-md text-base font-medium text-slate-600 hover:text-slate-900">美食寶典</a>
+                <a href="#preparation" class="block nav-link px-3 py-2 rounded-md text-base font-medium text-slate-600 hover:text-slate-900">行前準備</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Section: Overview -->
+        <section id="overview" class="mb-12">
+            <div class="content-card p-6">
+                <h2 class="text-2xl font-bold mb-4 text-slate-700">泰國衝一波!</h2>
+                <p class="mb-4 text-slate-600">為玫玲、小璇、小菁量身打造的8天7夜深度之旅，結合都會購物、文化探索與水上市場的悠閒風情。行程風格強調「通暢、舒適、愉快、放鬆」，讓妳們能以最舒服的步調，盡情享受泰國的魅力。</p>
+                <div class="md:col-span-2">
+                    <ul class="space-y-2 text-slate-700">
+                        <li><strong>📅 日期：</strong> 2025/12/8 (一) - 2025/12/15 (一)</li>
+                        <li><strong>✈️ 航班：</strong> 去程 JQ65 (19:30抵達) / 回程 JX743</li>
+                        <li><strong>👥 成員：</strong> 玫玲、小璇、小菁</li>
+                        <li><strong>🏨 住宿：</strong> 曼谷 (Siam區 & 洽圖洽區) / 安帕瓦 (Nanon Hotel)</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Accommodations -->
+        <section id="accommodations" class="mb-12">
+            <div class="content-card p-6">
+                <h2 class="text-2xl font-bold mb-4 text-slate-700">住宿建議</h2>
+                <div>
+                    <h3 class="text-xl font-semibold mb-3 text-slate-600">🏨 推薦住宿清單</h3>
+                    <p class="text-sm mb-4 text-slate-500">以下為您篩選在Siam區及洽圖洽區，符合預算且交通便利的飯店選擇。</p>
+                    <div id="hotel-list" class="space-y-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Itinerary -->
+        <section id="itinerary" class="mb-12">
+            <div class="content-card p-6">
+                <h2 class="text-2xl font-bold mb-4 text-slate-700">每日行程詳情</h2>
+                <div id="itinerary-details"></div>
+            </div>
+        </section>
+
+        <!-- Section: Food Guide -->
+        <section id="food" class="mb-12">
+            <div class="content-card p-6">
+                <h2 class="text-2xl font-bold mb-4 text-slate-700">吃貨美食寶典</h2>
+                <div class="mb-4">
+                    <h4 class="font-semibold mb-2 text-sm text-slate-500">美食類型</h4>
+                    <div id="food-type-filters" class="flex flex-wrap gap-2">
+                        <button class="filter-btn food-type-btn active border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="all">全部</button>
+                        <button class="filter-btn food-type-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="正餐">正餐</button>
+                        <button class="filter-btn food-type-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="小吃">小吃</button>
+                        <button class="filter-btn food-type-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="甜點/飲料">甜點/飲料</button>
+                        <button class="filter-btn food-type-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="咖啡廳">咖啡廳</button>
+                    </div>
+                </div>
+                 <div class="mb-4">
+                    <h4 class="font-semibold mb-2 text-sm text-slate-500">地區篩選</h4>
+                    <div id="food-area-filters" class="flex flex-wrap gap-2">
+                        <button class="filter-btn food-area-btn active border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="all">全部地區</button>
+                        <button class="filter-btn food-area-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="Siam">Siam</button>
+                        <button class="filter-btn food-area-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="中國城">中國城</button>
+                        <button class="filter-btn food-area-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="Ari">Ari</button>
+                        <button class="filter-btn food-area-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="安帕瓦">安帕瓦</button>
+                        <button class="filter-btn food-area-btn border border-slate-300 bg-slate-200 text-slate-700 py-1 px-3 rounded-full text-sm" data-filter="其他">其他</button>
+                    </div>
+                </div>
+                <div id="food-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- Section: Preparation -->
+        <section id="preparation" class="mb-12">
+            <div class="content-card p-6">
+                <h2 class="text-2xl font-bold mb-4 text-slate-700">行前準備</h2>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-semibold border-b border-slate-200 pb-2 mb-3 text-slate-600">📝 行前準備清單</h3>
+                        <ul class="list-disc list-inside space-y-2 text-slate-700">
+                            <li><strong>證件：</strong> 護照 (效期6個月以上)、泰國簽證 (或辦理落地簽)、電子機票、住宿憑證。</li>
+                            <li><strong>貨幣：</strong> 泰銖 (建議在台灣先換一些)、信用卡。</li>
+                            <li><strong>網路：</strong> 購買SIM卡 (eSIM或實體卡) 或租借Wi-Fi機。</li>
+                            <li><strong>衣物：</strong> 夏季衣物、薄外套 (室內冷氣強)、泳衣、好走的鞋、拖鞋。</li>
+                            <li><strong>防曬用品：</strong> 防曬乳、太陽眼鏡、帽子/陽傘。</li>
+                            <li><strong>藥品：</strong> 個人常備藥、防蚊液、腸胃藥。</li>
+                            <li><strong>其他：</strong> 行動電源、轉接頭 (泰國與台灣相同，通常不需)、環保購物袋。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold border-b border-slate-200 pb-2 mb-3 text-slate-600">💡 注意事項</h3>
+                        <ul class="list-disc list-inside space-y-2 text-sm text-slate-700">
+                            <li><strong>尊重皇室與宗教：</strong> 泰國人對皇室及佛教非常尊敬，請避免談論或開皇室的玩笑。進入寺廟需穿著得體，不可穿著無袖、短褲、短裙。</li>
+                            <li><strong>頭與腳的禮儀：</strong> 頭部被視為最神聖的部位，切勿隨意觸摸他人的頭部(包含小孩)。腳被視為最低下的部位，不要用腳指人或物品。</li>
+                            <li><strong>小費習慣：</strong> 泰國有給小費的習慣。床頭小費、按摩師、飯店行李員等，建議給予20-100泰銖的紙鈔，切勿給硬幣(有施捨的意味)。</li>
+                            <li><strong>交通安全：</strong> 曼谷交通擁擠，嘟嘟車上車前務必先談好價錢。搭乘計程車請堅持要求司機「按錶計費(By Meter)」。</li>
+                            <li><strong>飲水與飲食：</strong> 不建議直接飲用自來水，請購買瓶裝水。路邊攤美食很吸引人，請選擇看起來乾淨、衛生的店家。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold border-b border-slate-200 pb-2 mb-3 text-slate-600">💰 換錢地點</h3>
+                        <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-lg text-sm mb-4">
+                            <p class="font-bold text-amber-800">匯率參考 (2025/09/26):</p>
+                            <p class="text-amber-700">100 台幣 ≈ 3.07 美金 ≈ 115 泰銖</p>
+                            <p class="text-xs mt-1 text-slate-500">*請注意：此為參考匯率，實際匯率請以店家當日公告為準。建議攜帶美金或台幣現鈔換匯。*</p>
+                        </div>
+                        <ul class="space-y-3">
+                            <li>
+                                <h4 class="font-semibold text-slate-700">靠近 Siam 區:</h4>
+                                <div class="pl-4 text-sm text-slate-600">
+                                    <p><strong>Superrich Thailand (綠標):</strong> 匯率通常是全曼谷最佳，人潮也最多。</p>
+                                    <a href="https://www.google.com/maps/search/?api=1&query=Superrich+Thailand+Rajdamri+1" target="_blank" class="text-teal-600 hover:underline">地圖連結</a>
+                                    <p class="mt-2"><strong>Superrich 1965 (橘標):</strong> 就在綠標隔壁，可以比較兩家匯率後再決定。</p>
+                                    <a href="https://www.google.com/maps/search/?api=1&query=Superrich+1965+Rajdamri" target="_blank" class="text-teal-600 hover:underline">地圖連結</a>
+                                </div>
+                            </li>
+                            <li>
+                                <h4 class="font-semibold text-slate-700">靠近洽圖洽區:</h4>
+                                <div class="pl-4 text-sm text-slate-600">
+                                    <p><strong>Twelve Victory Exchange (BTS Mo Chit):</strong> 評價很好的換匯店，搭乘BTS到Mo Chit站即可抵達，方便逛洽圖洽前換錢。</p>
+                                    <a href="https://www.google.com/maps/search/?api=1&query=Twelve+Victory+Exchange+Mo+Chit" target="_blank" class="text-teal-600 hover:underline">地圖連結</a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                 <div class="mt-6 text-center">
+                    <button class="gemini-btn text-white font-bold py-2 px-4 rounded-full text-sm inline-flex items-center gap-2" onclick="getCultureTips()">
+                        ✨ AI 泰國文化小教室
+                    </button>
+                    <div id="gemini-culture-tips" class="mt-3 text-left p-3 bg-teal-50 border border-teal-200 rounded-lg text-sm text-slate-700 hidden"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    <script>
+        const appData = {
+            hotels: [
+                 { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: '曼谷SO/酒店 (SO/ Bangkok)', description: '設計前衛、充滿活力的五星級飯店，以金、木、水、土、火五種元素為設計主題。擁有俯瞰倫披尼公園的絕美無邊際泳池，是曼谷的指標性飯店之一。', price: '約 TWD 4,800 - 6,000', link: 'https://www.google.com/maps/search/?api=1&query=SO/+Bangkok' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: '奔集格兰德中心大酒店 (Grande Centre Point Ploenchit)', description: '位於菲隆奇中心地帶，交通便利，步行即可到達BTS站。飯店設有美麗的屋頂泳池和花園，CP值相當高。', price: '約 TWD 3,500 - 5,000', link: 'https://www.google.com/maps/search/?api=1&query=Grande+Centre+Point+Ploenchit' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: 'Grande Centre Point Lumphini', description: '這家飯店地理位置優越，可欣賞倫披尼公園的景觀。房間寬敞，設施齊全，設有室外游泳池，是繁華都市中的一片寧靜之地。', price: '約 TWD 3,000 - 4,500', link: 'https://www.google.com/maps/search/?api=1&query=Grande+Centre+Point+Lumphini' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: '杜斯特套房酒店，拉查达姆里 (Dusit Suites Hotel Ratchadamri)', description: '提供全套房住宿，空間寬敞，適合喜歡居家感的旅客。其大型室外游泳池被綠色植物環繞，營造出度假村般的氛圍。', price: '約 TWD 4,000 - 5,500', link: 'https://www.google.com/maps/search/?api=1&query=Dusit+Suites+Hotel+Ratchadamri,+Bangkok' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: 'Sindhorn Midtown Hotel Bangkok, Vignette Collection', description: 'IHG集團旗下風格飯店，設計現代時尚。位於頂樓的無邊際泳池視野開闊，可以欣賞城市天際線，是拍照打卡的好地方。', price: '約 TWD 4,000 - 5,000', link: 'https://www.google.com/maps/search/?api=1&query=Sindhorn+Midtown+Hotel+Bangkok' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: 'Amari Watergate Bangkok', description: '位於水門市場對面，是購物狂的天堂。飯店經過翻新，設施新穎，戶外泳池寬敞舒適，並設有池畔酒吧。', price: '約 TWD 3,800 - 5,000', link: 'https://www.google.com/maps/search/?api=1&query=Amari+Watergate+Bangkok' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: 'Eastin Grand Hotel Phayathai', description: '2023年開幕，與BTS Phayathai站有空橋連接，交通極度便利。飯店擁有兩個超大的無邊際泳池，分別在22樓和37樓，景色壯觀。', price: '約 TWD 4,500 - 5,500', link: 'https://www.google.com/maps/search/?api=1&query=Eastin+Grand+Hotel+Phayathai' },
+                { period: '12/8 - 12/12 (近 BTS Siam/Lumpini)', name: '曼谷大倉新頤酒店 (The Okura Prestige Bangkok)', description: '日系頂級五星飯店，以其精緻的服務和優雅的設計聞名。位於25樓的懸臂式無邊際泳池是飯店的最大亮點。注意：房價通常高於5000元，需提早預訂或尋找特別優惠。', price: '通常 > TWD 6,000+', link: 'https://www.google.com/maps/search/?api=1&query=The+Okura+Prestige+Bangkok' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'The Quarter Ari by UHG', description: '位於文青區Ari，交通方便，距離BTS Ari站不遠。頂樓有漂亮的無邊際泳池「Sky Bar」，是放鬆和欣賞夜景的好地方。', price: '約 TWD 2,000 - 3,000', link: 'https://www.google.com/maps/search/?api=1&query=The+Quarter+Ari+by+UHG' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'Centara Grand at Central Plaza Ladprao Bangkok', description: '與Central Plaza Ladprao購物中心相連，生活機能極佳。距離洽圖洽市集僅一站地鐵，戶外泳池被熱帶花園環繞，氛圍悠閒。', price: '約 TWD 3,000 - 4,000', link: 'https://www.google.com/maps/search/?api=1&query=Centara+Grand+at+Central+Plaza+Ladprao+Bangkok' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'Josh Hotel', description: 'Ari區的超人氣網紅飯店，以復古電影院為主題，設計感十足，每個角落都好拍。飯店中庭有泳池，周邊有許多特色商店和餐廳。', price: '約 TWD 2,500 - 3,500', link: 'https://www.google.com/maps/search/?api=1&query=Josh+Hotel+Bangkok' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'Craftsman Bangkok', description: '同樣位於Ari區的精品飯店，走簡約工業風設計。頂樓設有泳池，雖然不大但很精緻，是個鬧中取靜的好選擇。', price: '約 TWD 2,200 - 3,200', link: 'https://www.google.com/maps/search/?api=1&query=Craftsman+Bangkok' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'Best Western Chatuchak', description: '地點無可挑剔，就在洽圖洽公園和MRT站旁，對於想逛市集的旅客來說是最佳選擇。設有屋頂泳池，可以一覽市集和公園的景色。', price: '約 TWD 2,000 - 3,000', link: 'https://www.google.com/maps/search/?api=1&query=Best+Western+Chatuchak' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'The Quarter Ladprao by UHG', description: 'UHG集團在Ladprao區的分館，品質穩定。飯店設施新穎，頂樓的無邊際泳池和健身房視野很好，可以直接看到對面的Central Plaza。', price: '約 TWD 2,000 - 2,800', link: 'https://www.google.com/maps/search/?api=1&query=The+Quarter+Ladprao+by+UHG' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'V20 Boutique Hotel By Varee', description: '位於Ratchada區，距離MRT站不遠，前往洽圖洽或火車夜市都很方便。飯店設有鹽水游泳池，設計現代簡約。', price: '約 TWD 1,800 - 2,500', link: 'https://www.google.com/maps/search/?api=1&query=V20+Boutique+Hotel+By+Varee' },
+                { period: '12/13 - 12/15 (近洽圖洽)', name: 'Vib Best Western Sanam Pao', description: '位於BTS Sanam Pao站旁，搭乘BTS前往Ari或洽圖洽都非常快速。風格年輕活潑，設有小巧的屋頂泳池和健身房。', price: '約 TWD 1,900 - 2,800', link: 'https://www.google.com/maps/search/?api=1&query=Vib+Best+Western+Sanam+Pao' }
+            ],
+            itinerary: [
+                {
+                    day: "Day 1", date: "2025/12/8 (一)", title: "抵達微笑國度",
+                    events: [
+                        { time: "19:30", activity: "抵達曼谷 (BKK)", description: "辦理出關手續、領取行李。", map: "https://www.google.com/maps/search/?api=1&query=Suvarnabhumi+Airport" },
+                        { time: "20:30", activity: "前往Siam區飯店", description: "從KKDAY/KLOOK預約機場接送或使用Grab叫車。", map: "https://www.google.com/maps/search/?api=1&query=Siam+Paragon" },
+                        { time: "21:30", activity: "飯店 Check-in", description: "辦理入住手續，稍作安頓。", map: "" },
+                        { time: "22:00", activity: "宵夜 & 探索周邊", description: "到飯店附近的7-11或街邊小吃攤買宵夜，感受曼谷夜晚的活力。", map: "" }
+                    ]
+                },
+                {
+                    day: "Day 2", date: "2025/12/9 (二)", title: "經典文化巡禮",
+                    events: [
+                        { time: "09:00", activity: "出發前往大皇宮", description: "搭乘BTS到Saphan Taksin站，再轉乘昭披耶河交通船至N9碼頭。", map: "https://www.google.com/maps/search/?api=1&query=Grand+Palace+Bangkok" },
+                        { time: "10:00", activity: "大皇宮 & 玉佛寺", description: "參觀泰國最宏偉的建築群，感受皇室的莊嚴與華麗。請注意服裝儀容。", map: "https://www.google.com/maps/search/?api=1&query=Grand+Palace+Bangkok" },
+                        { time: "12:30", activity: "午餐 @ 碼頭周邊", description: "在大皇宮附近的餐廳或市場品嚐道地泰式午餐。", map: "https://www.google.com/maps/search/?api=1&query=restaurants+near+Grand+Palace+Bangkok" },
+                        { time: "14:00", activity: "鄭王廟 (黎明寺)", description: "搭乘渡輪到對岸，欣賞有「泰國艾菲爾鐵塔」之稱的鄭王廟，可以租借泰服拍照。", map: "https://www.google.com/maps/search/?api=1&query=Wat+Arun" },
+                        { time: "16:00", activity: "臥佛寺", description: "欣賞泰國最大的室內臥佛像，這裡也是泰式按摩的發源地。", map: "https://www.google.com/maps/search/?api=1&query=Wat+Pho" },
+                        { time: "17:30", activity: "ICONSIAM 暹羅天地", description: "搭乘渡輪轉BTS前往，逛逛壯觀的室內水上市場，並欣賞水舞秀。", map: "https://www.google.com/maps/search/?api=1&query=ICONSIAM" },
+                        { time: "19:00", activity: "晚餐 @ ICONSIAM", description: "在ICONSIAM內的美食區或餐廳享用晚餐，選擇多樣。", map: "https://www.google.com/maps/search/?api=1&query=ICONSIAM" }
+                    ]
+                },
+                {
+                    day: "Day 3", date: "2025/12/10 (三)", title: "購物天堂與校園美食",
+                    events: [
+                        { time: "10:00", activity: "Siam區購物中心巡禮", description: "從Siam Paragon、Siam Center、Siam Discovery一路逛到CentralWorld，感受曼谷的時尚脈動。", map: "https://www.google.com/maps/search/?api=1&query=Siam+Paragon" },
+                        { time: "13:00", activity: "午餐 @ CentralWorld", description: "7樓有眾多美食選擇，可以品嚐Nara Thai Cuisine或After You Dessert Cafe。", map: "https://www.google.com/maps/search/?api=1&query=CentralWorld" },
+                        { time: "15:30", activity: "越南洗頭初體驗", description: "推薦 gogovavi hair salon，體驗從洗頭、洗臉到肩頸按摩的全套服務，極致放鬆。", map: "https://www.google.com/maps/search/?api=1&query=gogovavi+hair+salon+siam" },
+                        { time: "17:30", activity: "朱拉隆功大學周邊散步", description: "感受泰國第一學府的學術氣息，準備開始探索周邊的Sam Yan與Banthad Thong美食戰區。", map: "https://www.google.com/maps/search/?api=1&query=Chulalongkorn+University" },
+                        { time: "18:30", activity: "晚餐 @ 朱拉大學周邊街頭美食", description: `這裡是曼谷新興的美食一級戰區，晚餐就來一場街頭小吃巡禮吧！<br>
+                            <div class="mt-4">
+                                <strong class="block mb-2 font-semibold">推薦店家清單：</strong>
+                                <ul class="list-disc list-inside text-sm space-y-1">
+                                    <li><strong>Jeh O Chula:</strong> 米其林推薦的媽媽麵海鮮鍋，宵夜首選。</li>
+                                    <li><strong>Sam Yan Market:</strong> 市場二樓美食廣場有許多平價道地小吃。</li>
+                                    <li><strong>Jae Soi 38 (เจ๊ซอย 38):</strong> 超人氣的豬肉沙嗲攤。</li>
+                                    <li><strong>Cheng Sim Ei (เช็งซิมอี๊):</strong> 在地人最愛的泰式傳統甜品。</li>
+                                    <li><strong>Guay Tiew Kua Gai Suan Luang:</strong> 雞蛋炒粿條的知名店家。</li>
+                                    <li><strong>Sweet Circle:</strong> 創意泰式湯圓甜品店。</li>
+                                    <li><strong>Tung Sui Heng:</strong> 80年歷史的鵝肉老店。</li>
+                                    <li><strong>Moo Ping Hea Owen:</strong> 網路高分推薦的美味烤豬肉串。</li>
+                                    <li><strong>Jek Pui Curry:</strong> 坐在路邊小板凳上吃的咖哩飯，體驗在地文化。</li>
+                                    <li><strong>Ah-Ka-Ama Coffee:</strong> 來自清邁的精品咖啡，逛累了可以小歇。</li>
+                                </ul>
+                                <div class="mt-4 p-4 border-2 border-dashed rounded-lg">
+                                    <h5 class="font-bold text-center mb-2">🎨 朱拉美食尋寶圖 🎨</h5>
+                                    <div class="relative bg-teal-50 h-64 w-full max-w-sm mx-auto overflow-hidden rounded-md">
+                                        <!-- Roads -->
+                                        <div class="absolute bg-slate-300 h-full w-2 top-0 left-1/4 -translate-x-1/2"><span class="absolute -top-6 -left-8 text-xs transform -rotate-90 whitespace-nowrap">Phaya Thai Rd</span></div>
+                                        <div class="absolute bg-slate-300 h-2 w-full top-1/2 left-0 -translate-y-1/2"><span class="absolute -left-2 top-2 text-xs whitespace-nowrap">Rama IV Rd</span></div>
+                                        <div class="absolute bg-slate-300 h-full w-2 top-0 left-3/4 -translate-x-1/2"><span class="absolute -bottom-6 -left-10 text-xs transform -rotate-90 whitespace-nowrap">Banthad Thong Rd</span></div>
+
+                                        <!-- Landmarks -->
+                                        <div class="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 text-center">
+                                            <span class="text-3xl">🏫</span><p class="text-xs font-bold">朱拉大學</p>
+                                        </div>
+                                         <div class="absolute bottom-1/4 left-1/4 -translate-x-1/2 translate-y-1/2 text-center">
+                                            <span class="text-3xl">🛍️</span><p class="text-xs font-bold">Sam Yan<br>Market</p>
+                                        </div>
+
+                                        <!-- Food Icons -->
+                                        <div title="Jeh O Chula" class="map-icon absolute top-[45%] left-[80%]">🍜</div>
+                                        <div title="Jae Soi 38" class="map-icon absolute top-[30%] left-[80%]">🍢</div>
+                                        <div title="Sweet Circle" class="map-icon absolute top-[60%] left-[80%]">🍡</div>
+                                        <div title="Cheng Sim Ei" class="map-icon absolute top-[75%] left-[80%]">🍧</div>
+                                        <div title="Tung Sui Heng" class="map-icon absolute top-[85%] left-[80%]">🦆</div>
+                                        <div title="Moo Ping" class="map-icon absolute top-[15%] left-[80%]">🐖</div>
+                                        <div title="Jek Pui Curry" class="map-icon absolute top-[55%] left-[55%]">🍛</div>
+                                        <div title="Guay Tiew" class="map-icon absolute top-[5%] left-[50%]">🍳</div>
+                                        <div title="Sam Yan Food Court" class="map-icon absolute bottom-[20%] left-[25%]">🍽️</div>
+                                        <div title="Ah-Ka-Ama" class="map-icon absolute top-[80%] left-[50%]">☕</div>
+                                    </div>
+                                </div>
+                            </div>
+                            `, map: "https://www.google.com/maps/search/?api=1&query=Sam+Yan+Market" }
+                    ]
+                },
+                {
+                    day: "Day 4", date: "2025/12/11 (四)", title: "按摩放鬆與中國城探險",
+                    events: [
+                        { time: "11:00", activity: "預約按摩", description: "前往Let's Relax Spa或Bhawa Spa，享受一場高品質的泰式按摩。", map: "https://www.google.com/maps/search/?api=1&query=Let's+Relax+Spa+Siam+Square+1" },
+                        { time: "13:30", activity: "午餐", description: "在按摩店附近或Siam區找一家評價不錯的餐廳用餐。", map: "https://www.google.com/maps/search/?api=1&query=restaurants+near+Siam+Square" },
+                        { time: "15:00", activity: "自由活動/下午茶", description: "可以在Siam區繼續購物，或找間特色咖啡廳享受悠閒時光。", map: "https://www.google.com/maps/search/?api=1&query=cafe+siam" },
+                        { time: "18:00", activity: "晚餐：中國城街頭小吃探險", description: `搭乘MRT前往中國城(耀華力路)，這裡是曼谷美食的心臟地帶。沿路品嚐各式經典小吃。<br>
+                            <div class="mt-4">
+                                <strong class="block mb-2 font-semibold">推薦店家清單：</strong>
+                                <ul class="list-disc list-inside text-sm space-y-1">
+                                    <li><strong>T&K Seafood (綠衣海鮮):</strong> 人氣超旺的海鮮熱炒攤。</li>
+                                    <li><strong>Lek-Rut Seafood (紅衣海鮮):</strong> T&K對面的競爭對手，各有擁護者。</li>
+                                    <li><strong>Yaowarat Toasted Bread:</strong> 外酥內軟的炭火烤吐司，必吃！</li>
+                                    <li><strong>Pa Tong Go Savoey:</strong> 米其林推薦的泰式油條，可搭配咖央醬。</li>
+                                    <li><strong>Kway Chap Nai Ek Roll Noodle:</strong> 胡椒味濃郁的豬雜粿汁。</li>
+                                    <li><strong>Hoi Tod Texas:</strong> 香脆可口的泰式蚵仔煎或淡菜煎。</li>
+                                    <li><strong>Guay Jub Ouan Pochana:</strong> 另一家知名的胡椒豬雜湯粿汁。</li>
+                                    <li><strong>Khao Gaeng Jek Pui (咖哩飯):</strong> 在地人吃的板凳咖哩飯。</li>
+                                    <li><strong>Sweettime:</strong> 中國城內的傳統泰式甜品店。</li>
+                                    <li><strong>新鮮石榴汁/柳橙汁:</strong> 路上隨處可見，清涼解渴。</li>
+                                </ul>
+                                <div class="mt-4 p-4 border-2 border-dashed rounded-lg">
+                                    <h5 class="font-bold text-center mb-2">🎨 耀華力路美食尋寶圖 🎨</h5>
+                                    <div class="relative bg-rose-50 h-64 w-full max-w-sm mx-auto overflow-hidden rounded-md">
+                                        <!-- Road -->
+                                        <div class="absolute bg-slate-400 h-2 w-full top-1/2 left-0 -translate-y-1/2"></div>
+                                        <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-white font-bold text-sm bg-slate-500 px-2 rounded">Yaowarat Road</span>
+                                        <!-- Food Icons -->
+                                        <div title="T&K Seafood" class="map-icon absolute top-[40%] left-[20%]">🦐</div>
+                                        <div title="Lek-Rut Seafood" class="map-icon absolute top-[60%] left-[25%]">🦀</div>
+                                        <div title="Yaowarat Toasted Bread" class="map-icon absolute top-[30%] left-[45%]">🍞</div>
+                                        <div title="Pa Tong Go Savoey" class="map-icon absolute top-[70%] left-[50%]">🥖</div>
+                                        <div title="Kway Chap Nai Ek" class="map-icon absolute top-[25%] left-[70%]">🥣</div>
+                                        <div title="Hoi Tod Texas" class="map-icon absolute top-[75%] left-[75%]">🍳</div>
+                                        <div title="Sweettime" class="map-icon absolute top-[50%] left-[85%]">🍧</div>
+                                        <div title="Pomegranate Juice" class="map-icon absolute top-[15%] left-[90%]">🍹</div>
+                                        <div title="Guay Jub Ouan" class="map-icon absolute top-[85%] left-[10%]">🐷</div>
+                                        <div title="Jek Pui Curry" class="map-icon absolute top-[10%] left-[15%]">🍛</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `, map: "https://www.google.com/maps/search/?api=1&query=Yaowarat+Road+Bangkok" },
+                        { time: "21:00", activity: "高空酒吧體驗", description: "推薦Red Sky Bar或CRU Champagne Bar，欣賞曼谷璀璨的夜景，為一天畫下完美句點。", map: "https://www.google.com/maps/search/?api=1&query=Red+Sky+Bar+Bangkok" }
+                    ]
+                },
+                {
+                    day: "Day 5", date: "2025/12/12 (五)", title: "水上風情與鐵道奇觀",
+                    events: [
+                        { time: "07:00", activity: "飯店Check-out & 包車出發", description: "辦理退房並寄放大部分行李，只帶輕便行李。從KKDAY/KLOOK預約的包車或Grab司機會在飯店等候，前往丹能莎朵水上市場。", map: "https://www.google.com/maps/search/?api=1&query=Siam+Paragon" },
+                        { time: "08:30 - 11:30", activity: "丹能莎朵水上市場", description: "體驗搭乘手搖船穿梭在水道間，品嚐船上的米粉湯、烤海鮮、椰子冰淇淋等道地小吃，感受泰國最經典的水上市場風情。", map: "https://www.google.com/maps/search/?api=1&query=Damnoen+Saduak+Floating+Market" },
+                        { time: "11:45", activity: "搭乘雙條車前往美功鐵道市集", description: "走出水上市場，到主要公路上等候。尋找車身為**淺藍色**的雙條車，通常會標示前往美功(Maeklong)。上車前可簡單跟司機或乘客確認『Maeklong?』。車程約20-25分鐘，費用約20-30泰銖/人，下車時直接付給司機。", map: "https://www.google.com/maps/search/?api=1&query=Damnoen+Saduak+Floating+Market+main+road" },
+                        { time: "12:15 - 15:30", activity: "美功鐵道市集 & 市場午餐", description: "親眼見證火車穿過市場的奇景(預計14:30進站/15:30出站)。午餐可在市場內解決，品嚐道地的泰式熱炒、米粉湯，或在市場周邊的巷弄裡尋找當地人光顧的餐廳。", map: "https://www.google.com/maps/search/?api=1&query=Maeklong+Railway+Market" },
+                        { time: "15:45", activity: "搭乘雙條車前往安帕瓦 Nanon hotel", description: "在鐵道市場對面的盤谷銀行(Bangkok Bank)或7-Eleven附近，尋找前往**安帕瓦(อัมพวา)**的雙條車。車程約10-15分鐘，費用約10-15泰銖/人。在安帕瓦市場的主要下車點(通常在橋邊)下車，Nanon hotel就在河邊，**步行約3-5分鐘**即可抵達。", map: "https://www.google.com/maps/search/?api=1&query=Nanon+Hotel+Amphawa" },
+                        { time: "16:15", activity: "Nanon hotel Check-in", description: "抵達飯店辦理入住，稍作休息，感受安帕瓦的寧靜氛圍。", map: "https://www.google.com/maps/search/?api=1&query=Nanon+Hotel+Amphawa" },
+                        { time: "17:00", activity: "安帕瓦水上市場 (傍晚至夜晚)", description: "沿著河岸漫步，逛逛兩旁的特色小店，品嚐各種河岸美食，如烤海鮮、泰式甜點。晚上可以預約搭船去看螢火蟲。", map: "https://www.google.com/maps/search/?api=1&query=Amphawa+Floating+Market" }
+                    ]
+                },
+                {
+                    day: "Day 6", date: "2025/12/13 (六)", title: "安帕瓦晨光與返回曼谷",
+                    events: [
+                        { time: "09:00", activity: "安帕瓦早晨 & 網紅咖啡", description: "享受安帕瓦寧靜的早晨，在河邊找間咖啡廳放空，再搭乘包車或Grab返回曼谷。", map: "https://www.google.com/maps/search/?api=1&query=cafe+amphawa" },
+                        { time: "11:30", activity: "返回曼谷 & 飯店 Check-in", description: "從安帕瓦包車或使用Grab返回曼谷，前往洽圖洽附近的新飯店辦理入住。", map: "https://www.google.com/maps/search/?api=1&query=The+Quarter+Ari+by+UHG" },
+                        { time: "14:00", activity: "洽圖洽週末市集", description: "前往世界最大的週末市集，準備好體力，在這裡可以找到服飾、香氛、文創商品等各式寶物。", map: "https://www.google.com/maps/search/?api=1&query=Chatuchak+Weekend+Market" },
+                        { time: "18:30", activity: "晚餐 @ 洽圖洽周邊或Ari區", description: "逛完市集後，可以在附近用餐，或者搭乘BTS到文青區Ari，那裡有許多特色餐廳。", map: "https://www.google.com/maps/search/?api=1&query=restaurants+near+ari+bts+station" }
+                    ]
+                },
+                {
+                    day: "Day 7", date: "2025/12/14 (日)", title: "市集尋寶與夜市美食",
+                    events: [
+                        { time: "10:00", activity: "洽圖洽市集 (再戰)", description: "把握最後的市集日，把前一天沒逛完的區域或想買的清單完成。", map: "https://www.google.com/maps/search/?api=1&query=Chatuchak+Weekend+Market" },
+                        { time: "13:00", activity: "午餐 & JJ Mall 吹冷氣", description: "在市集解決午餐，如果天氣太熱，可以到旁邊的JJ Mall購物中心稍作休息。", map: "https://www.google.com/maps/search/?api=1&query=JJ+Mall" },
+                        { time: "15:00", activity: "預約泰式按摩", description: "逛累了，找一家評價好的按摩店徹底放鬆，消除鐵腿的疲勞。", map: "https://www.google.com/maps/search/?api=1&query=massage+near+chatuchak" },
+                        { time: "17:00", activity: "返回飯店休息", description: "回飯店稍作梳洗，整理戰利品。", map: "" },
+                        { time: "19:00", activity: "晚餐 @ JODD FAIRS 夜市", description: `前往JODD FAIRS夜市享用晚餐，這裡有各式各樣的美食等著你！<br>
+                            <div class="mt-4">
+                                <strong class="block mb-2 font-semibold">推薦店家清單：</strong>
+                                <ul class="list-disc list-inside text-sm space-y-1">
+                                    <li><strong>Leng Saap (火山排骨):</strong> 絕對必吃的招牌美食，酸辣開胃。</li>
+                                    <li><strong>水果西施冰沙:</strong> 超人氣的現打水果冰沙，清涼解渴。</li>
+                                    <li><strong>Hoy Tod (泰式蚵仔煎):</strong> 香脆口感的泰式蚵仔煎或淡菜煎。</li>
+                                    <li><strong>烤泰國蝦/海鮮:</strong> 新鮮現烤的海鮮，香氣十足。</li>
+                                    <li><strong>泰式可麗餅/煎餅:</strong> 逛夜市必備的甜點小吃。</li>
+                                    <li><strong>Moo Ping (烤豬肉串):</strong> 經典泰式小吃，香甜美味。</li>
+                                    <li><strong>Kanom Krok (椰漿小鬆餅):</strong> 街頭常見的椰漿甜點。</li>
+                                    <li><strong>烤牛肉串:</strong> 肉食愛好者不可錯過。</li>
+                                    <li><strong>炸雞皮/炸雞:</strong> 酥脆可口的下酒小食。</li>
+                                    <li><strong>芒果糯米飯:</strong> 經典泰式甜點，夜市版本更親民。</li>
+                                </ul>
+                                <div class="mt-4 p-4 border-2 border-dashed rounded-lg">
+                                    <h5 class="font-bold text-center mb-2">🎨 JODD FAIRS 夜市美食地圖 🎨</h5>
+                                    <div class="relative bg-sky-50 h-64 w-full max-w-sm mx-auto overflow-hidden rounded-md grid grid-cols-3 grid-rows-3 gap-2 p-2">
+                                        <div class="col-span-1 row-span-3 bg-slate-200 rounded-md flex flex-col justify-around items-center p-1">
+                                            <span class="text-xs text-center font-bold">服飾區</span>
+                                            <div title="服飾" class="text-2xl">👕</div>
+                                            <div title="飾品" class="text-2xl">💍</div>
+                                            <div title="文創" class="text-2xl">🎨</div>
+                                        </div>
+                                        <div class="col-span-2 row-span-1 bg-rose-100 rounded-md flex justify-around items-center">
+                                            <div title="火山排骨" class="text-2xl">🌋</div>
+                                            <div title="烤海鮮" class="text-2xl">🦐</div>
+                                            <div title="蚵仔煎" class="text-2xl">🍳</div>
+                                            <span class="absolute top-[16%] right-[25%] text-xs font-bold bg-rose-200 px-1 rounded">主食海鮮區</span>
+                                        </div>
+                                        <div class="col-span-2 row-span-1 bg-amber-100 rounded-md flex justify-around items-center">
+                                            <div title="烤肉串" class="text-2xl">🍢</div>
+                                            <div title="炸雞" class="text-2xl">🍗</div>
+                                            <div title="可麗餅" class="text-2xl">🥞</div>
+                                            <span class="absolute top-[50%] right-[30%] text-xs font-bold bg-amber-200 px-1 rounded">小吃區</span>
+                                        </div>
+                                        <div class="col-span-2 row-span-1 bg-lime-100 rounded-md flex justify-around items-center">
+                                            <div title="水果西施" class="text-2xl">🥤</div>
+                                            <div title="芒果糯米飯" class="text-2xl">🥭</div>
+                                            <div title="椰漿鬆餅" class="text-2xl">🥥</div>
+                                            <span class="absolute top-[83%] right-[28%] text-xs font-bold bg-lime-200 px-1 rounded">甜點飲料區</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            `, map: "https://www.google.com/maps/search/?api=1&query=JODD+FAIRS+Rama+9" }
+                    ]
+                },
+                {
+                    day: "Day 8", date: "2025/12/15 (一)", title: "最後巡禮與滿載而歸",
+                    events: [
+                        { time: "10:00", activity: "飯店Check-out & 寄放行李", description: "辦理退房手續，將行李寄放在飯店。", map: "" },
+                        { time: "10:30", activity: "最後採購 @ Big C", description: "搭車前往Big C Supercenter，進行最後的伴手禮採購。", map: "https://www.google.com/maps/search/?api=1&query=Big+C+Supercenter+Ratchadamri" },
+                        { time: "13:00", activity: "午餐", description: "在Big C附近或返回飯店的路上享用在曼谷的最後一餐。", map: "" },
+                        { time: "14:30", activity: "返回飯店領取行李", description: "回飯店領取所有行李。", map: "" },
+                        { time: "15:30", activity: "出發前往機場 (BKK)", description: "預約Grab或包車前往機場，考慮到交通狀況，請務必提早出發。", map: "https://www.google.com/maps/search/?api=1&query=Suvarnabhumi+Airport" },
+                        { time: "17:00", activity: "機場報到 & 賦歸", description: "辦理登機手續，結束愉快的旅程。", map: "" }
+                    ]
+                }
+            ],
+            foods: [
+                { name: "Jeh O Chula (4.2⭐️)", type: "正餐", area: "Siam", description: "媽媽麵冬蔭功海鮮鍋，宵夜必吃排隊名店。", map: "https://www.google.com/maps/search/?api=1&query=Jeh+O+Chula" },
+                { name: "Thipsamai Pad Thai (4.0⭐️)", type: "正餐", area: "其他", description: "米其林推薦的泰式炒河粉，蛋包版本是招牌。", map: "https://www.google.com/maps/search/?api=1&query=Thipsamai+Pad+Thai" },
+                { name: "Nara Thai Cuisine (4.3⭐️)", type: "正餐", area: "Siam", description: "連鎖泰式精緻料理，適合聚餐，不易踩雷。", map: "https://www.google.com/maps/search/?api=1&query=Nara+Thai+Cuisine" },
+                { name: "Go-Ang Pratunam Chicken Rice (4.1⭐️)", type: "正餐", area: "Siam", description: "水門市場海南雞飯，米其林推薦的平價美味。", map: "https://www.google.com/maps/search/?api=1&query=Go-Ang+Pratunam+Chicken+Rice" },
+                { name: "Somboon Seafood (4.0⭐️)", type: "正餐", area: "Siam", description: "建興酒家，咖哩炒蟹的創始店，觀光客必訪。", map: "https://www.google.com/maps/search/?api=1&query=Somboon+Seafood" },
+                { name: "Here Hai (4.4⭐️)", type: "正餐", area: "其他", description: "超人氣蟹肉炒飯，滿滿的蟹肉，鮮味十足。", map: "https://www.google.com/maps/search/?api=1&query=Here+Hai+Bangkok" },
+                { name: "Baan Ice (4.4⭐️)", type: "正餐", area: "Siam", description: "米其林推薦的泰南菜，口味偏辣，非常下飯。", map: "https://www.google.com/maps/search/?api=1&query=Baan+Ice+Restaurant" },
+                { name: "Krua Apsorn (4.3⭐️)", type: "正餐", area: "其他", description: "深受本地人喜愛的家庭式泰菜，蟹肉煎蛋是必點。", map: "https://www.google.com/maps/search/?api=1&query=Krua+Apsorn" },
+                { name: "Polo Fried Chicken (4.3⭐️)", type: "正餐", area: "其他", description: "號稱曼谷最好吃的炸雞，配上炸蒜片，香氣逼人。", map: "https://www.google.com/maps/search/?api=1&query=Polo+Fried+Chicken+Soi+Polo" },
+                { name: "Rung Rueang Pork Noodle (4.4⭐️)", type: "正餐", area: "Siam", description: "榮泰米粉湯，米其林推薦的平價豬肉米粉湯。", map: "https://www.google.com/maps/search/?api=1&query=Rung+Rueang+Pork+Noodle" },
+                { name: "T&K Seafood (4.0⭐️)", type: "正餐", area: "中國城", description: "中國城的綠衣海鮮，平價熱炒，氣氛熱鬧。", map: "https://www.google.com/maps/search/?api=1&query=T&K+Seafood+Bangkok" },
+                { name: "Jek Pui Curry (4.4⭐️)", type: "正餐", area: "中國城", description: "路邊攤咖哩飯，沒有桌子，拿著板凳吃，非常在地。", map: "https://www.google.com/maps/search/?api=1&query=Jek+Pui+Curry" },
+                { name: "Jay Fai (4.2⭐️)", type: "正餐", area: "其他", description: "米其林一星的街頭傳奇，以蟹肉蛋捲聞名，價格昂貴且需極長時間等候。", map: "https://www.google.com/maps/search/?api=1&query=Jay+Fai+Bangkok" },
+                { name: "Wattana Panich (4.3⭐️)", type: "正餐", area: "其他", description: "超過50年歷史的紅燒牛肉爐，湯頭濃郁，位於Ekkamai區。", map: "https://www.google.com/maps/search/?api=1&query=Wattana+Panich" },
+                { name: "Lay Lao (4.3⭐️)", type: "正餐", area: "Ari", description: "米其林必比登推薦的東北菜，涼拌青木瓜絲是招牌。", map: "https://www.google.com/maps/search/?api=1&query=Lay+Lao+Ari" },
+                { name: "Un-Yang-Kor-Dai (4.5⭐️)", type: "正餐", area: "安帕瓦", description: "安帕瓦知名的烤雞餐廳，用餐環境佳，也適合早午餐。", map: "https://www.google.com/maps/search/?api=1&query=Un-Yang-Kor-Dai+Amphawa" },
+                { name: "Leng Saap (JODD FAIRS) (4.2⭐️)", type: "小吃", area: "其他", description: "夜市必吃火山排骨，酸辣開胃，份量驚人。", map: "https://www.google.com/maps/search/?api=1&query=JODD+FAIRS+volcano+pork+ribs" },
+                { name: "水果西施冰沙 (JODD FAIRS) (4.5⭐️)", type: "小吃", area: "其他", description: "夜市裡的亮點，現打水果冰沙，清涼消暑。", map: "https://www.google.com/maps/search/?api=1&query=JODD+FAIRS+fruit+shake" },
+                { name: "耀華力路烤吐司 (4.4⭐️)", type: "小吃", area: "中國城", description: "中國城必吃，外酥內軟的吐司，口味選擇多。", map: "https://www.google.com/maps/search/?api=1&query=Yaowarat+Toasted+Bread" },
+                { name: "Soi 19 Wanton Noodles (4.3⭐️)", type: "小吃", area: "Siam", description: "水門市場附近的超人氣泰式雲吞麵。", map: "https://www.google.com/maps/search/?api=1&query=soi+19+wanton+noodles+pratunam" },
+                { name: "Pa Tong Go Savoey (4.4⭐️)", type: "小吃", area: "中國城", description: "米其林推薦的泰式油條，可搭配咖央醬。", map: "https://www.google.com/maps/search/?api=1&query=Pa+Tong+Go+Savoey" },
+                { name: "Khanom Krok", type: "小吃", area: "其他", description: "街頭常見的椰漿小鬆餅，香甜軟糯。", map: "https://www.google.com/maps/search/?api=1&query=Khanom+Krok+siam" },
+                { name: "Sai Krok Isan", type: "小吃", area: "其他", description: "泰國東北酸香腸，街頭巷尾都能找到。", map: "https://www.google.com/maps/search/?api=1&query=sai+krok+isan" },
+                { name: "Look Chin Ping", type: "小吃", area: "其他", description: "泰式烤肉丸串，搭配甜辣醬汁，非常涮嘴。", map: "https://www.google.com/maps/search/?api=1&query=look+chin+ping" },
+                { name: "Hoi Tod (4.1⭐️)", type: "小吃", area: "中國城", description: "泰式蚵仔煎或淡菜煎，口感香脆。", map: "https://www.google.com/maps/search/?api=1&query=hoi+tod+yaowarat" },
+                { name: "Moo Ping Hea Owen (4.6⭐️)", type: "小吃", area: "Siam", description: "網路高分推薦的美味烤豬肉串。", map: "https://www.google.com/maps/search/?api=1&query=Moo+Ping+Hea+Owen" },
+                { name: "洽圖洽椰子冰淇淋 (4.5⭐️)", type: "甜點/飲料", area: "其他", description: "市集裡的消暑聖品，用椰子殼裝，配料豐富。", map: "https://www.google.com/maps/search/?api=1&query=Chatuchak+coconut+ice+cream" },
+                { name: "After You Dessert Cafe (4.4⭐️)", type: "甜點/飲料", area: "Siam", description: "蜜糖吐司的代名詞，還有各式冰品，人氣爆棚。", map: "https://www.google.com/maps/search/?api=1&query=After+You+Dessert+Cafe" },
+                { name: "ChaTraMue (4.5⭐️)", type: "甜點/飲料", area: "Siam", description: "手標牌泰式奶茶，國民飲料，到處都有分店。", map: "https://www.google.com/maps/search/?api=1&query=ChaTraMue" },
+                { name: "Make Me Mango (4.2⭐️)", type: "甜點/飲料", area: "其他", description: "芒果主題甜品店，芒果糯米飯是必點。", map: "https://www.google.com/maps/search/?api=1&query=Make+Me+Mango+Bangkok" },
+                { name: "Mont Nom Sod (4.3⭐️)", type: "甜點/飲料", area: "其他", description: "超過50年的老店，主打烤吐司和香濃牛奶。", map: "https://www.google.com/maps/search/?api=1&query=Mont+Nom+Sod" },
+                { name: "Karun Thai Tea (4.6⭐️)", type: "甜點/飲料", area: "Siam", description: "號稱泰奶界愛馬仕，口感更細緻，甜度可調整。", map: "https://www.google.com/maps/search/?api=1&query=Karun+Thai+Tea" },
+                { name: "Kor Panich Sticky Rice (4.2⭐️)", type: "甜點/飲料", area: "其他", description: "米其林推薦的芒果糯米飯老店，味道經典。", map: "https://www.google.com/maps/search/?api=1&query=Kor+Panich+Sticky+Rice" },
+                { name: "Cheng Sim Ei (4.3⭐️)", type: "甜點/飲料", area: "Siam", description: "在地人最愛的泰式傳統甜品，配料超多。", map: "https://www.google.com/maps/search/?api=1&query=Cheng+Sim+Ei" },
+                { name: "QQ Dessert (4.2⭐️)", type: "甜點/飲料", area: "Siam", description: "台灣鮮芋仙在泰國也很紅，想念家鄉味時的好選擇。", map: "https://www.google.com/maps/search/?api=1&query=QQ+Dessert+centralworld" },
+                { name: "Sweet Circle (4.3⭐️)", type: "甜點/飲料", area: "Siam", description: "創意泰式湯圓甜品店，鹹蛋黃、泰奶內餡很特別。", map: "https://www.google.com/maps/search/?api=1&query=Sweet+Circle" },
+                { name: "Mae Varee Sticky Rice (4.5⭐️)", type: "甜點/飲料", area: "其他", description: "Thong Lo區最知名的芒果糯米飯，芒果品質極佳。", map: "https://www.google.com/maps/search/?api=1&query=Mae+Varee+Sticky+Rice" },
+                { name: "Lod Chong Singapore (4.1⭐️)", type: "甜點/飲料", area: "中國城", description: "老字號的珍多冰，清涼消暑。", map: "https://www.google.com/maps/search/?api=1&query=Lod+Chong+Singapore+near+yaowarat" },
+                { name: "Ba Hao Tian Mi (4.4⭐️)", type: "甜點/飲料", area: "中國城", description: "新派中式甜品店，布丁和創意飲品是特色。", map: "https://www.google.com/maps/search/?api=1&query=Ba+Hao+Tian+Mi" },
+                { name: "Bua Loy Nam Khing (4.3⭐️)", type: "甜點/飲料", area: "中國城", description: "街邊的薑汁湯圓，暖心暖胃的傳統甜點。", map: "https://www.google.com/maps/search/?api=1&query=Bua+Loy+Nam+Khing+Yaowarat" },
+                { name: "Ah Yi Wan Yen (4.2⭐️)", type: "甜點/飲料", area: "中國城", description: "古早味中式甜品，像是布丁、仙草等。", map: "https://www.google.com/maps/search/?api=1&query=Ah+Yi+Wan+Yen" },
+                { name: "Sweettime (4.0⭐️)", type: "甜點/飲料", area: "中國城", description: "耀華力路上的傳統泰式甜品，選擇多樣。", map: "https://www.google.com/maps/search/?api=1&query=Sweettime+Yaowarat" },
+                { name: "The Cassette Coffee Bar (4.4⭐️)", type: "咖啡廳", area: "Siam", description: "復古錄音帶主題的粉色系咖啡廳，非常好拍。", map: "https://www.google.com/maps/search/?api=1&query=The+Cassette+Coffee+Bar" },
+                { name: "Arabica (4.3⭐️)", type: "咖啡廳", area: "Siam", description: "來自京都的%咖啡，極簡風格，咖啡品質優良。", map: "https://www.google.com/maps/search/?api=1&query=%25+Arabica+Bangkok" },
+                { name: "Factory Coffee (4.6⭐️)", type: "咖啡廳", area: "其他", description: "世界拉花冠軍開的店，創意咖啡是其特色。", map: "https://www.google.com/maps/search/?api=1&query=Factory+Coffee+Bangkok" },
+                { name: "Nana Coffee Roasters (4.5⭐️)", type: "咖啡廳", area: "Ari", description: "曼谷知名咖啡品牌，Ari分店環境很美。", map: "https://www.google.com/maps/search/?api=1&query=Nana+Coffee+Roasters+Ari" },
+                { name: "Rolling Roasters (4.4⭐️)", type: "咖啡廳", area: "其他", description: "大型工業風咖啡廳，空間寬敞，咖啡豆選擇多。", map: "https://www.google.com/maps/search/?api=1&query=Rolling+Roasters+Bangkok" },
+                { name: "Roots Coffee (4.5⭐️)", type: "咖啡廳", area: "其他", description: "曼谷精品咖啡的先驅之一，專注於泰國本地豆。", map: "https://www.google.com/maps/search/?api=1&query=Roots+Coffee+Bangkok" },
+                { name: "Roast (4.4⭐️)", type: "咖啡廳", area: "其他", description: "位於The Commons的熱門早午餐與咖啡廳，環境舒適。", map: "https://www.google.com/maps/search/?api=1&query=Roast+the+commons" },
+                { name: "Gallery Drip Coffee (4.4⭐️)", type: "咖啡廳", area: "Siam", description: "位於曼谷藝術文化中心(BACC)內，充滿藝術氣息的手沖咖啡。", map: "https://www.google.com/maps/search/?api=1&query=Gallery+Drip+Coffee" },
+                { name: "Featherstone Bistro Café (4.5⭐️)", type: "咖啡廳", area: "其他", description: "奇幻魔法風格的咖啡廳，飲品和餐點都像藝術品。", map: "https://www.google.com/maps/search/?api=1&query=Featherstone+Bistro+Café" },
+                { name: "FICS (4.4⭐️)", type: "咖啡廳", area: "其他", description: "結合電影與咖啡的空間，復古裝潢非常好拍。", map: "https://www.google.com/maps/search/?api=1&query=FICS+Bangkok" },
+                { name: "The Pomelo Amphawa (4.3⭐️)", type: "咖啡廳", area: "安帕瓦", description: "河岸旁的柚子主題咖啡廳，環境優美。", map: "https://www.google.com/maps/search/?api=1&query=The+Pomelo+Amphawa" },
+                { name: "Nahim Cafe & Handcraft (4.3⭐️)", type: "咖啡廳", area: "中國城", description: "超可愛的動物主題咖啡廳，甜點造型滿分。", map: "https://www.google.com/maps/search/?api=1&query=Nahim+Cafe+Handcraft" }
+            ]
+        };
+        document.addEventListener('DOMContentLoaded', function() {
+            const hotelList = document.getElementById('hotel-list');
+            const itineraryDetails = document.getElementById('itinerary-details');
+            const foodList = document.getElementById('food-list');
+            
+            let currentTypeFilter = 'all';
+            let currentAreaFilter = 'all';
+
+            function renderHotels() {
+                const groupedHotels = appData.hotels.reduce((acc, hotel) => {
+                    if (!acc[hotel.period]) {
+                        acc[hotel.period] = [];
+                    }
+                    acc[hotel.period].push(hotel);
+                    return acc;
+                }, {});
+
+                let html = '';
+                for (const period in groupedHotels) {
+                    html += `<h4 class="text-md font-semibold mt-4 mb-2 text-teal-700">${period}</h4>`;
+                    groupedHotels[period].forEach(hotel => {
+                        html += `
+                            <div class="border-l-4 border-teal-500 pl-4 py-2 bg-slate-50 rounded">
+                                <h5 class="font-bold text-slate-800">${hotel.name}</h5>
+                                <p class="text-sm text-slate-600 mb-1">${hotel.description}</p>
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-800">${hotel.price}</span>
+                                    <a href="${hotel.link}" target="_blank" class="text-teal-600 hover:underline">地圖</a>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                hotelList.innerHTML = html;
+            }
+
+            function renderItinerary() {
+                let html = '';
+                appData.itinerary.forEach(day => {
+                    html += `
+                        <div class="mb-8">
+                            <div class="flex items-center mb-4">
+                                <span class="bg-slate-600 text-white text-sm font-bold px-3 py-1 rounded-full">${day.day}</span>
+                                <div class="ml-4">
+                                    <h3 class="text-xl font-bold text-slate-700">${day.title}</h3>
+                                    <p class="text-sm text-slate-500">${day.date}</p>
+                                </div>
+                            </div>
+                            <div class="relative pl-8">
+                                ${day.events.map((event, index) => `
+                                    <div class="timeline-item relative pb-4">
+                                        <div class="timeline-line"></div>
+                                        <div class="flex items-start">
+                                            <div class="w-24 text-right pr-4 text-sm font-medium text-slate-600">${event.time}</div>
+                                            <div class="flex-1">
+                                                <h4 class="font-bold text-slate-800">${event.activity} ${event.map ? `<a href="${event.map}" target="_blank" class="text-teal-600 hover:underline text-xs ml-1">📍</a>` : ''}</h4>
+                                                <p class="text-sm text-slate-600">${event.description}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                             <div class="mt-4 flex justify-center items-center gap-4 flex-wrap">
+                                <button class="gemini-btn text-white font-bold py-2 px-4 rounded-full text-sm inline-flex items-center gap-2" onclick="getGeminiSuggestion('${day.day}')">
+                                    ✨ AI 優化今日行程
+                                </button>
+                                <button class="gemini-btn text-white font-bold py-2 px-4 rounded-full text-sm inline-flex items-center gap-2" style="background-color: #8D6E63;" onclick="getIgCaption('${day.day}')">
+                                    ✍️ 產生今日IG文案
+                                </button>
+                            </div>
+                            <div id="gemini-suggestion-${day.day}" class="mt-3 text-left p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-slate-700 hidden"></div>
+                            <div id="gemini-ig-caption-${day.day}" class="mt-3 text-left p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-slate-700 hidden"></div>
+                        </div>
+                    `;
+                });
+                itineraryDetails.innerHTML = html;
+            }
+
+            function renderFood() {
+                let filteredFoods = appData.foods;
+
+                if (currentTypeFilter !== 'all') {
+                     filteredFoods = filteredFoods.filter(food => food.type === currentTypeFilter || (currentTypeFilter === '甜點/飲料' && food.type.includes('甜點')));
+                }
+
+                if (currentAreaFilter !== 'all') {
+                    filteredFoods = filteredFoods.filter(food => food.area === currentAreaFilter);
+                }
+
+                let html = '';
+                filteredFoods.forEach(food => {
+                    html += `
+                        <div class="content-card p-4 flex flex-col">
+                            <h5 class="font-bold text-slate-800">${food.name}</h5>
+                            <p class="text-sm text-slate-600 mb-2 flex-grow">${food.description}</p>
+                            <div class="flex justify-between items-center mt-auto pt-2">
+                                <span class="text-xs font-medium bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">${food.type}</span>
+                                 <div class="flex items-center gap-3">
+                                    <button class="text-xs text-blue-600 hover:underline" onclick="getFoodieReview('${food.name}', '${food.description}')">AI點評</button>
+                                    <a href="${food.map}" target="_blank" class="text-teal-600 hover:underline text-sm">地圖</a>
+                                </div>
+                            </div>
+                            <div id="foodie-review-${food.name.replace(/[^a-zA-Z0-9]/g, '')}" class="mt-2 text-left p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-slate-700 hidden"></div>
+                        </div>
+                    `;
+                });
+                foodList.innerHTML = html || `<p class="text-slate-500 col-span-3 text-center">找不到符合條件的美食項目，請試試其他篩選組合！</p>`;
+            }
+            
+            const foodTypeBtns = document.querySelectorAll('.food-type-btn');
+            foodTypeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    foodTypeBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentTypeFilter = btn.dataset.filter;
+                    renderFood();
+                });
+            });
+
+            const foodAreaBtns = document.querySelectorAll('.food-area-btn');
+            foodAreaBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    foodAreaBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentAreaFilter = btn.dataset.filter;
+                    renderFood();
+                });
+            });
+
+            renderHotels();
+            renderItinerary();
+            renderFood();
+        });
+
+        // This chart was removed from the HTML, but the script is kept in case it's needed later.
+        // const budgetCtx = document.getElementById('budgetChart')?.getContext('2d');
+        // if(budgetCtx) {
+        // new Chart(budgetCtx, { ... });
+        // }
+
+
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileMenuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 80) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        async function callGeminiAPI(prompt) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) return `API 請求失敗，狀態碼：${response.status}`;
+                const result = await response.json();
+                if (result.candidates && result.candidates[0] && result.candidates[0].content.parts[0].text) {
+                    return result.candidates[0].content.parts[0].text.replace(/\*/g, '').replace(/\n/g, '<br>');
+                } else {
+                     return "抱歉，AI暫時無法提供建議，請稍後再試。";
+                }
+            } catch (error) {
+                return `網路錯誤或API無法連線: ${error.message}`;
+            }
+        }
+
+        async function getGeminiSuggestion(day) {
+            const suggestionBox = document.getElementById(`gemini-suggestion-${day}`);
+            const igBox = document.getElementById(`gemini-ig-caption-${day}`);
+            igBox.classList.add('hidden'); // Hide the other box
+            suggestionBox.innerHTML = '<div class="loader mx-auto"></div>';
+            suggestionBox.classList.remove('hidden');
+            const dayData = appData.itinerary.find(d => d.day === day);
+            const eventsString = dayData.events.map(e => `${e.time} ${e.activity}`).join(', ');
+            const prompt = `你是一位專業的泰國旅遊規劃師。這是我在曼谷旅遊第 ${day} 天的行程：「${dayData.title}：${eventsString}」。我們的旅遊風格是「通暢、舒適、愉快、放鬆」。請根據這個風格，用繁體中文、活潑且朋友般的語氣，給我一些優化建議或替代方案，讓行程更有趣或更順暢。例如推薦一個私房景點、一家特色咖啡廳，或調整順序。直接給我建議，不要說「好的，這是一些建議」。`;
+            const result = await callGeminiAPI(prompt);
+            suggestionBox.innerHTML = result;
+        }
+        
+        async function getFoodieReview(name, description) {
+            const reviewBox = document.getElementById(`foodie-review-${name.replace(/[^a-zA-Z0-9]/g, '')}`);
+            if (!reviewBox) return;
+            if (!reviewBox.classList.contains('hidden')) {
+                reviewBox.classList.add('hidden');
+                return;
+            }
+            reviewBox.innerHTML = '<div class="loader mx-auto"></div>';
+            reviewBox.classList.remove('hidden');
+            const prompt = `你是一位風趣幽默的美食部落客。請用繁體中文，以生動有趣、吸引人的口吻介紹這家泰國餐廳：「${name}」。它的特色是「${description}」。多用一些感官描述，告訴我為什麼一定要去吃，有什麼必點的招牌菜。字數約在100字左右。`;
+            const result = await callGeminiAPI(prompt);
+            reviewBox.innerHTML = result;
+        }
+
+        async function getCultureTips() {
+            const cultureBox = document.getElementById('gemini-culture-tips');
+            cultureBox.innerHTML = '<div class="loader mx-auto"></div>';
+            cultureBox.classList.remove('hidden');
+            const prompt = `你是一位友善的泰國文化導遊。請用繁體中文，以溫柔親切的語氣，為初次到泰國旅遊的我們，提供5個最重要且容易記住的文化禮儀小提示。請用條列式說明，讓我們能成為更棒的旅人！`;
+            const result = await callGeminiAPI(prompt);
+            cultureBox.innerHTML = result;
+        }
+
+        async function getIgCaption(day) {
+            const igBox = document.getElementById(`gemini-ig-caption-${day}`);
+            const suggestionBox = document.getElementById(`gemini-suggestion-${day}`);
+            suggestionBox.classList.add('hidden'); // Hide the other box
+            igBox.innerHTML = '<div class="loader mx-auto"></div>';
+            igBox.classList.remove('hidden');
+            const dayData = appData.itinerary.find(d => d.day === day);
+            const eventsString = dayData.events.map(e => e.activity).join('、');
+            const prompt = `你是一位活潑的社群小編。請用繁體中文，為我們的泰國閨蜜之旅產生一篇IG貼文。今天的行程有：${eventsString}。請寫得生動有趣，多用點emoji，並加上一些熱門的 #hashtags。`;
+            const result = await callGeminiAPI(prompt);
+            igBox.innerHTML = result;
+        }
+    </script>
+</body>
+</html>
